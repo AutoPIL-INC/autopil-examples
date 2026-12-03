@@ -115,6 +115,10 @@ from autopil.policy_engine import PolicyEngine
 # module docstring for the full list checked) — no collision.
 import trading_desk_ops_data as data
 
+# Smaller local models (e.g. qwen2.5 via Ollama) can drift into another language
+# mid tool-loop; pin output language on every system prompt.
+_ENGLISH_ONLY = "Respond in English only. "
+
 load_dotenv()
 
 # ── config ──────────────────────────────────────────────────────────────────────
@@ -336,7 +340,7 @@ def _make_llm(provider: str = ""):
             raise RuntimeError("GROQ_API_KEY not set (see .env.example)")
         return ChatGroq(model="llama-3.3-70b-versatile", api_key=os.getenv("GROQ_API_KEY"))
     if provider == "ollama":
-        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"))
+        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"), temperature=0)
     raise ValueError(f"Unknown provider: {provider!r}")
 
 
@@ -550,7 +554,7 @@ def run_tool_loop(agent_role: str, system_prompt: str, user_brief: str,
     """
     tool_map = {t.name: t for t in tools}
     bound = llm.bind_tools([*tools, _FINDING_TOOL_SCHEMA])
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_brief)]
+    messages = [SystemMessage(content=_ENGLISH_ONLY + system_prompt), HumanMessage(content=user_brief)]
     local_denials: list[DenialEvent] = []
 
     for turn in range(MAX_TOOL_TURNS):
@@ -912,7 +916,7 @@ def trading_ops_orchestrator_node(state: TradingOpsState) -> dict:
         f"Classify which domain this falls under (available domains: {domain_keys}) and which "
         f"trigger type it is (available: {TRIGGER_TYPES})."
     )
-    response = bound.invoke([SystemMessage(content="You are a trading-ops orchestrator at Meridian Bank's "
+    response = bound.invoke([SystemMessage(content=_ENGLISH_ONLY + "You are a trading-ops orchestrator at Meridian Bank's "
                                                      "Trading Unit, classifying an incoming trigger."),
                               HumanMessage(content=prompt)])
     # tool_choice isn't honored by every provider (Ollama ignores it outright) — fall
@@ -1112,7 +1116,7 @@ def orchestrator_review_node(state: TradingOpsState) -> dict:
         f"Remaining available specialists: {remaining}.\n"
         f"{domain_spec['review_guidance']}"
     )
-    response = bound.invoke([SystemMessage(content="You are a trading-ops orchestrator at Meridian Bank's Trading Unit."),
+    response = bound.invoke([SystemMessage(content=_ENGLISH_ONLY + "You are a trading-ops orchestrator at Meridian Bank's Trading Unit."),
                               HumanMessage(content=prompt)])
     # Same tool_choice caveat as trading_ops_orchestrator_node — default to ending the
     # loop if the model didn't call decide_next at all.

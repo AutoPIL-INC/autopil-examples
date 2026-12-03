@@ -64,6 +64,10 @@ from autopil.db.sqlite import SQLiteAgentRegistryStore
 from autopil.models import AgentRegistryEntry
 import portfolio_review_uc_data as ucdata
 
+# Smaller local models (e.g. qwen2.5 via Ollama) can drift into another language
+# mid tool-loop; pin output language on every system prompt.
+_ENGLISH_ONLY = "Respond in English only. "
+
 load_dotenv()
 
 # ── config ──────────────────────────────────────────────────────────────────────
@@ -306,7 +310,7 @@ def _make_llm(provider: str = ""):
             raise RuntimeError("GROQ_API_KEY not set (see .env.example)")
         return ChatGroq(model="llama-3.3-70b-versatile", api_key=os.getenv("GROQ_API_KEY"))
     if provider == "ollama":
-        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"))
+        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"), temperature=0)
     raise ValueError(f"Unknown provider: {provider!r}")
 
 
@@ -484,7 +488,7 @@ def run_tool_loop(agent_role: str, system_prompt: str, user_brief: str,
     a generic "call a tool or conclude" message (their approach) isn't enough here."""
     tool_map = {t.name: t for t in tools}
     bound = llm.bind_tools([*tools, _FINDING_TOOL_SCHEMA])
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_brief)]
+    messages = [SystemMessage(content=_ENGLISH_ONLY + system_prompt), HumanMessage(content=user_brief)]
     local_denials: list[DenialEvent] = []
 
     for turn in range(MAX_TOOL_TURNS):
@@ -658,7 +662,7 @@ def orchestrator_node(state: ReviewState) -> dict:
         f"Institutional review request:\n{brief}\n\n"
         f"Decide which review type this falls under. Available review types: {review_types}."
     )
-    response = bound.invoke([SystemMessage(content="You are a portfolio review orchestrator at an institutional wealth management firm, classifying incoming requests."),
+    response = bound.invoke([SystemMessage(content=_ENGLISH_ONLY + "You are a portfolio review orchestrator at an institutional wealth management firm, classifying incoming requests."),
                               HumanMessage(content=prompt)])
     args = response.tool_calls[0]["args"] if response.tool_calls else {}
     review_type = args.get("review_type")

@@ -54,6 +54,10 @@ from autopil.policy_engine import PolicyEngine
 # repo's CLAUDE.md's module-name-collision note).
 import hospital_revenue_cycle_data as data
 
+# Smaller local models (e.g. qwen2.5 via Ollama) can drift into another language
+# mid tool-loop; pin output language on every system prompt.
+_ENGLISH_ONLY = "Respond in English only. "
+
 load_dotenv()
 
 # ── config ──────────────────────────────────────────────────────────────────────
@@ -141,7 +145,7 @@ def _make_llm(provider: str = ""):
             raise RuntimeError("GROQ_API_KEY not set (see .env.example)")
         return ChatGroq(model="llama-3.3-70b-versatile", api_key=os.getenv("GROQ_API_KEY"))
     if provider == "ollama":
-        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"))
+        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"), temperature=0)
     raise ValueError(f"Unknown provider: {provider!r}")
 
 
@@ -278,7 +282,7 @@ def run_tool_loop(agent_role: str, system_prompt: str, user_brief: str,
     """
     tool_map = {t.name: t for t in tools}
     bound = llm.bind_tools([*tools, _FINDING_TOOL_SCHEMA])
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_brief)]
+    messages = [SystemMessage(content=_ENGLISH_ONLY + system_prompt), HumanMessage(content=user_brief)]
     local_denials: list[DenialEvent] = []
 
     for turn in range(MAX_TOOL_TURNS):
@@ -548,7 +552,7 @@ def revenue_orchestrator_node(state: InvestigationState) -> dict:
         f"Decide which specialist agents should investigate, and in what order. "
         f"Available specialists: {SPECIALIST_ROLES}."
     )
-    response = bound.invoke([SystemMessage(content="You are a hospital revenue-cycle orchestrator routing a case to specialist agents."),
+    response = bound.invoke([SystemMessage(content=_ENGLISH_ONLY + "You are a hospital revenue-cycle orchestrator routing a case to specialist agents."),
                               HumanMessage(content=prompt)])
     # tool_choice isn't honored by every provider (Ollama ignores it outright) — fall
     # back to the full specialist list if the model didn't call set_route at all.
@@ -656,7 +660,7 @@ def orchestrator_review_node(state: InvestigationState) -> dict:
         f"medical_coding_agent next. Otherwise continue until all relevant specialists have run, "
         f"then route to billing_compliance_agent."
     )
-    response = bound.invoke([SystemMessage(content="You are a hospital revenue-cycle orchestrator."),
+    response = bound.invoke([SystemMessage(content=_ENGLISH_ONLY + "You are a hospital revenue-cycle orchestrator."),
                               HumanMessage(content=prompt)])
     # Same tool_choice caveat as revenue_orchestrator_node — default to ending the loop
     # if the model didn't call decide_next at all.

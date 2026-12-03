@@ -53,6 +53,10 @@ from autopil.db.sqlite import SQLiteAgentRegistryStore
 from autopil.models import AgentRegistryEntry
 import simulated_uc_data as ucdata
 
+# Smaller local models (e.g. qwen2.5 via Ollama) can drift into another language
+# mid tool-loop; pin output language on every system prompt.
+_ENGLISH_ONLY = "Respond in English only. "
+
 load_dotenv()
 
 # ── config ──────────────────────────────────────────────────────────────────────
@@ -174,7 +178,7 @@ def _make_llm(provider: str = ""):
         # (default: qwen2.5:7b — verified live, in the fraud investigation demo, to
         # actually use tools reliably; smaller models like llama3.2 tend to skip tool
         # calls entirely).
-        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"))
+        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"), temperature=0)
     raise ValueError(f"Unknown provider: {provider!r}")
 
 
@@ -329,7 +333,7 @@ def run_tool_loop(agent_role: str, system_prompt: str, user_brief: str,
     """
     tool_map = {t.name: t for t in tools}
     bound = llm.bind_tools([*tools, _FINDING_TOOL_SCHEMA])
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_brief)]
+    messages = [SystemMessage(content=_ENGLISH_ONLY + system_prompt), HumanMessage(content=user_brief)]
     local_denials: list[DenialEvent] = []
     got_data = False
 

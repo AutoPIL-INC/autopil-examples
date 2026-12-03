@@ -44,6 +44,10 @@ from autopil.db.sqlite import SQLiteAgentRegistryStore
 from autopil.models import AgentRegistryEntry
 import simulated_data as data
 
+# Smaller local models (e.g. qwen2.5 via Ollama) can drift into another language
+# mid tool-loop; pin output language on every system prompt.
+_ENGLISH_ONLY = "Respond in English only. "
+
 load_dotenv()
 
 # ── config ──────────────────────────────────────────────────────────────────────
@@ -146,7 +150,7 @@ def _make_llm(provider: str = ""):
         # (default: qwen2.5:7b — `ollama pull qwen2.5:7b`; verified live to actually use
         # tools reliably. llama3.2's 3B default was tested first and skipped tool calls
         # entirely for 2 of 3 specialists — don't regress to it as the default).
-        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"))
+        return ChatOllama(model=os.getenv("OLLAMA_MODEL", "qwen2.5:7b"), temperature=0)
     raise ValueError(f"Unknown provider: {provider!r}")
 
 
@@ -358,7 +362,7 @@ def run_tool_loop(agent_role: str, system_prompt: str, user_brief: str,
     """
     tool_map = {t.name: t for t in tools}
     bound = llm.bind_tools([*tools, _FINDING_TOOL_SCHEMA])
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_brief)]
+    messages = [SystemMessage(content=_ENGLISH_ONLY + system_prompt), HumanMessage(content=user_brief)]
     local_denials: list[DenialEvent] = []
 
     for turn in range(MAX_TOOL_TURNS):
@@ -576,7 +580,7 @@ def orchestrator_node(state: InvestigationState) -> dict:
         f"Decide which specialist agents should investigate, and in what order. "
         f"Available specialists: {SPECIALIST_ROLES}."
     )
-    response = bound.invoke([SystemMessage(content="You are a fraud investigation orchestrator routing a case to specialist agents."),
+    response = bound.invoke([SystemMessage(content=_ENGLISH_ONLY + "You are a fraud investigation orchestrator routing a case to specialist agents."),
                               HumanMessage(content=prompt)])
     # tool_choice isn't honored by every provider (Ollama ignores it outright) — fall
     # back to the full specialist list if the model didn't call set_route at all.
@@ -681,7 +685,7 @@ def orchestrator_review_node(state: InvestigationState) -> dict:
         f"(e.g. identity verification denied to a non-KYC role), route there next. "
         f"Otherwise continue until all relevant specialists have run, then route to sar_generator."
     )
-    response = bound.invoke([SystemMessage(content="You are a fraud investigation orchestrator."),
+    response = bound.invoke([SystemMessage(content=_ENGLISH_ONLY + "You are a fraud investigation orchestrator."),
                               HumanMessage(content=prompt)])
     # Same tool_choice caveat as orchestrator_node — default to ending the loop if the
     # model didn't call decide_next at all.
