@@ -32,6 +32,16 @@ LangGraph nodes/edges/routing example with no AutoPIL involved.
 Each example directory is self-contained with its own `requirements.txt` and
 `.env.example`. See the README inside each directory for setup and run instructions.
 
+### Quick start
+
+From the repo root, once the virtual environment is set up:
+
+```bash
+cd autopil-LangGraph
+source .venv/bin/activate
+langgraph dev
+```
+
 ## Live viewer
 
 Each demo has its own standalone browser frontend under `examples/<demo>/frontend/`.
