@@ -47,6 +47,7 @@ policies:
 
   # Portfolio orchestrator — routes reviews; reads client profile and agent outputs only
   - name: portfolio_orchestrator_policy
+    policy_id: portfolio-orchestrator-policy-001
     description: "Orchestrates institutional reviews; routes to sub-agents; no raw portfolio data access"
     agent_role: portfolio_orchestrator
     allowed_sources:
@@ -82,6 +83,7 @@ policies:
 
   # Wealth advisor — client portfolio and market data; blocked from other clients' data
   - name: wealth_advisor_policy
+    policy_id: wealth-advisor-policy-001
     description: "Client portfolio and market data for advisory; blocked from other clients and pricing models"
     agent_role: wealth_advisor
     allowed_sources:
@@ -124,6 +126,7 @@ policies:
 
   # Investment analyst — research and market data; no client PII
   - name: investment_analyst_policy
+    policy_id: investment-analyst-policy-001
     description: "Research and market data analysis; no client PII or portfolio holdings access"
     agent_role: investment_analyst
     allowed_sources:
@@ -164,6 +167,7 @@ policies:
 
   # Macro analyst — economic and regime analysis; no client portfolio or profile data
   - name: macro_analyst_policy
+    policy_id: macro-analyst-policy-001
     description: "Macro and economic analysis; no client portfolio or profile data access"
     agent_role: macro_analyst
     allowed_sources:
@@ -202,6 +206,7 @@ policies:
 
   # Rebalancing agent — per-client rebalancing; scoped to assigned client
   - name: rebalancing_agent_policy
+    policy_id: rebalancing-agent-policy-001
     description: "Per-client rebalancing analysis; scoped to assigned client, no cross-client access"
     agent_role: rebalancing_agent
     allowed_sources:
@@ -242,6 +247,7 @@ policies:
 
   # Report generator — compiles client reports from agent outputs only
   - name: report_generator_policy
+    policy_id: report-generator-policy-001
     description: "Generates client reports from compiled agent outputs only; no raw portfolio data access"
     agent_role: report_generator
     allowed_sources:

@@ -264,6 +264,9 @@ def _register_agents() -> None:
             ),
             TENANT_ID,
         )
+        # create() is INSERT OR IGNORE — an audit DB left over from an earlier run can
+        # already hold this agent with no (or a stale) policy_id, so link it explicitly.
+        AGENT_REGISTRY_STORE.update(agent_id, {"policy_id": _POLICY_IDS.get(role)}, TENANT_ID)
 
 
 # Hosted AutoPIL SaaS trial mode — opt in by setting both AUTOPIL_ADMIN_KEY and

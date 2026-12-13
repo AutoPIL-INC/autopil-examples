@@ -44,6 +44,7 @@ policies:
   # AML investigator — transaction and watchlist analysis; strict isolation from
   # identity/KYC data and unrelated internal sources
   - name: aml_investigator_policy
+    policy_id: aml-investigator-policy-001
     description: "Transaction and watchlist analysis for AML; strict isolation from identity/KYC and unrelated internal data"
     agent_role: aml_investigator
     allowed_sources:
@@ -87,6 +88,7 @@ policies:
   # deepest sensitivity decay — a real KYC refresh workflow runs longer than a single
   # investigation step.
   - name: kyc_agent_policy
+    policy_id: kyc-agent-policy-001
     description: "Identity verification and sanctions screening; no transaction data or internal risk models"
     agent_role: kyc_agent
     allowed_sources:
@@ -125,6 +127,7 @@ policies:
   # authorized across both data domains, same nuance the source
   # institutional_portfolio_review policy modeled.
   - name: compliance_officer_policy
+    policy_id: compliance-officer-policy-001
     description: "Broad audit, regulatory, and cross-client review access; restricted from executive communications"
     agent_role: compliance_officer
     allowed_sources:

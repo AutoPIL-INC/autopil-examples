@@ -37,6 +37,7 @@ policies:
 
   # Credit risk analyst — portfolio metrics and economic data; no client PII
   - name: credit_risk_analyst_policy
+    policy_id: credit-risk-analyst-policy-001
     description: "Portfolio metrics and economic analysis; no client PII or board materials access"
     agent_role: credit_risk_analyst
     allowed_sources:
@@ -80,6 +81,7 @@ policies:
   # policy anywhere, so every call was denied by default). Scoped per README's stated
   # intent: trade confirmations and counterparty data only, no client PII.
   - name: settlement_agent_policy
+    policy_id: settlement-agent-policy-001
     description: "Trade settlement and counterparty verification; no client PII or portfolio holdings access"
     agent_role: settlement_agent
     allowed_sources:
