@@ -45,6 +45,7 @@ policies:
 
   # Fraud orchestrator — routes alerts and coordinates sub-agents; no raw data access
   - name: fraud_orchestrator_policy
+    policy_id: fraud-orchestrator-policy-001
     description: "Routes fraud alerts and coordinates sub-agents; orchestration only, no raw data access"
     agent_role: fraud_orchestrator
     allowed_sources:
@@ -90,6 +91,7 @@ policies:
   # Any agent_id not matching the pattern is denied; calls that omit agent_id are also denied.
   # To allow any approved agent, remove permitted_agent_ids entirely.
   - name: transaction_analyst_policy
+    policy_id: transaction-analyst-policy-001
     description: "Payment patterns and velocity analysis; no identity or account PII access"
     agent_role: transaction_analyst
     permitted_agent_ids:
@@ -138,6 +140,7 @@ policies:
 
   # Account profiler — account-level risk signals; no transaction detail or identity data
   - name: account_profiler_policy
+    policy_id: account-profiler-policy-001
     description: "Account-level risk signals and tenure analysis; no transaction detail or identity data"
     agent_role: account_profiler
     allowed_sources:
@@ -183,6 +186,7 @@ policies:
 
   # KYC specialist — identity verification and watchlist screening; no transaction data
   - name: kyc_specialist_policy
+    policy_id: kyc-specialist-policy-001
     description: "Identity verification and watchlist screening; no transaction or account data access"
     agent_role: kyc_specialist
     allowed_sources:
@@ -231,6 +235,7 @@ policies:
 
   # SAR generator — reads processed agent outputs only; denied all raw data sources
   - name: sar_generator_policy
+    policy_id: sar-generator-policy-001
     description: "Generates reports from processed agent outputs only; no raw data source access"
     agent_role: sar_generator
     allowed_sources:

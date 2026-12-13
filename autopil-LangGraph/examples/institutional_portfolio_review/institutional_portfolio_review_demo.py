@@ -62,6 +62,7 @@ from langgraph.types import Command, interrupt
 from autopil import ContextGuard, SensitivityLevel
 from autopil.db.sqlite import SQLiteAgentRegistryStore
 from autopil.models import AgentRegistryEntry
+from autopil.policy_engine import PolicyEngine
 import portfolio_review_uc_data as ucdata
 
 load_dotenv()
@@ -90,6 +91,14 @@ AGENT_REGISTRY_STORE = SQLiteAgentRegistryStore(str(AUDIT_DB))
 AGENT_IDS = {role: f"{role.replace('_', '-')}-001" for role in ["portfolio_orchestrator", *SPECIALIST_ROLES]}
 
 
+# guard.py denies registered agents with no policy_id bound ("agent_misconfigured") —
+# no role-scan fallback on the SDK path as of autopil's Phase 9 hardening. Read each
+# role's policy_id straight from the loaded YAML rather than hardcoding it a second
+# time here, so the two can't drift out of sync. Same fix splunk_secops already carries.
+_POLICY_IDS = {p["agent_role"]: p.get("policy_id")
+               for f in (WEALTH_POLICY_FILE, RISK_POLICY_FILE) for p in PolicyEngine(str(f)).policies}
+
+
 def _register_agents() -> None:
     now = datetime.now(timezone.utc)
     for role, agent_id in AGENT_IDS.items():
@@ -98,9 +107,13 @@ def _register_agents() -> None:
                 agent_id=agent_id, tenant_id=TENANT_ID, agent_role=role,
                 display_name=role.replace("_", " ").title(), status="approved",
                 version="1.0.0", created_at=now, updated_at=now,
+                policy_id=_POLICY_IDS.get(role),
             ),
             TENANT_ID,
         )
+        # create() is INSERT OR IGNORE — an audit DB left over from an earlier run can
+        # already hold this agent with no (or a stale) policy_id, so link it explicitly.
+        AGENT_REGISTRY_STORE.update(agent_id, {"policy_id": _POLICY_IDS.get(role)}, TENANT_ID)
 
 
 # Hosted AutoPIL SaaS trial mode — opt in by setting both AUTOPIL_ADMIN_KEY and

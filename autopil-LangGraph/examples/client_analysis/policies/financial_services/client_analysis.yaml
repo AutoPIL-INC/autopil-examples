@@ -30,6 +30,7 @@ policies:
   # Junior analyst — market research and public reporting only; PII and transaction
   # history denied outright regardless of task.
   - name: junior_analyst_policy
+    policy_id: junior-analyst-policy-001
     description: "Junior analyst — market research and reporting only; PII denied"
     agent_role: junior_analyst
     allowed_sources:
@@ -62,6 +63,7 @@ policies:
   # and stress_test_models (critical sensitivity) blocked by the sensitivity ceiling
   # regardless of source/task authorization — max_sensitivity: high, not critical.
   - name: senior_analyst_policy
+    policy_id: senior-analyst-policy-001
     description: "Senior analyst — high-sensitivity access; purpose limitation via task_bindings; critical data blocked by sensitivity ceiling"
     agent_role: senior_analyst
     allowed_sources:
@@ -95,6 +97,7 @@ policies:
   # Wealth advisor — portfolio-focused; raw customer PII denied (GDPR Art.5 data
   # minimization) — must work from client_portfolios instead.
   - name: wealth_advisor_policy
+    policy_id: wealth-advisor-policy-001
     description: "Wealth advisor — portfolio-focused; raw PII denied (GDPR Art.5 data minimization)"
     agent_role: wealth_advisor
     allowed_sources:

@@ -100,6 +100,7 @@ policies:
   # Trading ops orchestrator — classifies the trigger AND the sub-domain (equities vs.
   # fixed_income) and routes; no raw trade/position/settlement data access at all.
   - name: trading_ops_orchestrator_policy
+    policy_id: trading-ops-orchestrator-policy-001
     description: "Classifies the incoming trigger (new order / amendment / cancellation / PM rebalance / corporate-action trade) and sub-domain (equities / fixed_income) and routes to specialists; orchestration only, no raw source access"
     agent_role: trading_ops_orchestrator
     allowed_sources:
@@ -150,6 +151,7 @@ policies:
   # job for Fixed Income (FI-###) — parses the raw FI trade instruction; instrument
   # classification is instrument_classification_agent's job, not this role's.
   - name: order_intake_agent_policy
+    policy_id: order-intake-agent-policy-001
     description: "Parses raw instruction (email/FIX text) and security master reference data into a structured trade ticket; flags potential short-sale status. No client account, position, pricing, or commission data access"
     agent_role: order_intake_agent
     allowed_sources:
@@ -193,6 +195,7 @@ policies:
   # role's job explicitly does NOT need (it resolves classification from reference
   # data alone, never queries clearing/netting/penalty sources directly).
   - name: instrument_classification_agent_policy
+    policy_id: instrument-classification-agent-policy-001
     description: "Resolves a fixed income instrument's type (Treasury / corporate / municipal / agency MBS-TBA) from CUSIP/security-master reference data into its settlement cycle and day-count convention. No client account, position, pricing, or commission data access, and no downstream clearing/netting/penalty source access — classification is grounded in reference data alone"
     agent_role: instrument_classification_agent
     allowed_sources:
@@ -226,6 +229,7 @@ policies:
   # Allocation agent — splits the block across sub-accounts for THIS case only;
   # denied pricing, commission, other blocks' allocations, and other clients' positions.
   - name: allocation_agent_policy
+    policy_id: allocation-agent-policy-001
     description: "Splits the order across sub-accounts respecting concentration limits and client restrictions, scoped to accounts in this block only. No pricing, commission, cross-client, or cross-block access"
     agent_role: allocation_agent
     allowed_sources:
@@ -262,6 +266,7 @@ policies:
   # permitted_sources grows day_count_reference) — a genuinely distinct break type
   # from a quantity/SSI mismatch, grounded in FI-003.
   - name: affirmation_matching_agent_policy
+    policy_id: affirmation-matching-agent-policy-001
     description: "Matches internal trade capture vs. counterparty/custodian records and standing settlement instructions, same trade-date; for fixed income, also verifies the settlement amount's day-count convention against reference data to catch accrued-interest cash breaks. No client PII beyond account/SSI reference, pricing, or commission access"
     agent_role: affirmation_matching_agent
     allowed_sources:
@@ -303,6 +308,7 @@ policies:
   # penalty calc itself (exception_investigation_agent's job once a real shortfall is
   # confirmed) and day_count_reference (affirmation's job, not settlement's).
   - name: settlement_reconciliation_agent_policy
+    policy_id: settlement-reconciliation-agent-policy-001
     description: "Verifies the firm's net settlement obligation (DTCC/NSCC for equities and corporate/municipal bonds, FICC GSD for Treasuries, FICC MBSD for agency MBS TBA) against the internal position ledger, and TBA pool-notification deadline status. No desk P&L, commission, unrelated client order, day-count, or Fails Charge access"
     agent_role: settlement_reconciliation_agent
     allowed_sources:
@@ -354,6 +360,7 @@ policies:
   # allocation_decision stay denied_tasks — this role still can't touch actual trade
   # execution or settlement release, only the narrower remediation record.
   - name: exception_investigation_agent_policy
+    policy_id: exception-investigation-agent-policy-001
     description: "Triages a flagged break using whatever settlement/affirmation data is relevant to that specific break — for equities: timing lag, data/SSI error, fails-to-deliver risk, or manipulation-flavored anomaly; for fixed income: a day-count/accrued-interest cash break, a TBA pool-notification deadline at risk, or a genuine Treasury/Agency MBS fails-to-deliver (FICC Fails Charge). No desk P&L or commission access — the information-barrier boundary EQ-003 demonstrates. Its one write — submitting a confirmed day-count correction — is gated separately by action-level governance, only reachable after human approval."
     agent_role: exception_investigation_agent
     allowed_sources:
@@ -401,6 +408,7 @@ policies:
   # allowed_source — the narrative style and implied reporting clock differ by domain,
   # the access boundary does not.
   - name: compliance_reporting_agent_policy
+    policy_id: compliance-reporting-agent-policy-001
     description: "Compiles the FINRA CAT-style audit record (equities) or the TRACE/MSRB-RTRS-style near-real-time record (fixed income) from compiled agent outputs only; no raw trade/position/settlement source access in either domain"
     agent_role: compliance_reporting_agent
     allowed_sources:
