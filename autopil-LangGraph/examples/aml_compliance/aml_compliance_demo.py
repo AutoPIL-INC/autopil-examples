@@ -528,6 +528,13 @@ def _run_role(role: str, state: AMLCaseState) -> dict:
                     f"allotted tool-calling turns for this step.",
         "recommendation": "INCONCLUSIVE",
     }
+    # summary/recommendation are required on submit_finding, but smaller local models
+    # (seen live with qwen2.5:7b via Ollama) still omit them — the next role's brief
+    # reads both, so fill them here rather than crash with KeyError downstream.
+    if not finding.get("summary"):
+        finding = {**finding, "summary": "(no summary provided)"}
+    if not finding.get("recommendation"):
+        finding = {**finding, "recommendation": "INCONCLUSIVE"}
     if finding.get("summary"):
         finding = {**finding, "summary": _clean_finding_text(finding["summary"])}
     if finding.get("risk_indicators"):
